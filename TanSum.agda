@@ -121,3 +121,5 @@ module Tangent
       ∙ cong (_*_ (tan (α ⊹ β))) (sym (inverseʳ D D≠0))
       ∙ sym (*-assoc (tan (α ⊹ β)) D (D ⁻¹))
       ∙ cong (λ z → _*_ z (D ⁻¹)) tan-add-mul
+
+      -- updated
