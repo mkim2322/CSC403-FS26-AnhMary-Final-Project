@@ -9,7 +9,7 @@ open import JensensStep R as JS
 
 open import Data.Product using (_×_; _,_)
 open import Function.Bundles using (_⇔_; mk⇔)
-open import Relation.Binary.PropositionalEquality
+open import Relation.Binary.PropositionalEquality as Eq
   using (_≡_; sym; trans; cong; cong₂; subst; module ≡-Reasoning)
 
 ------------------------------------------------------------------------
@@ -42,7 +42,7 @@ module Main
   -- Final Inequality: 1/√(1+a²) + 1/√(1+b²) + 1/√(1+c²) ≤ 3/2
   imo-inequality : LHS a b c ≤ℝ 3/2
   imo-inequality = subst (λ x → x ≤ℝ 3/2)
-    (Relation.Binary.PropositionalEquality.sym lhs≡cos) cos-sum-≤-3/2
+    (Eq.sym lhs≡cos) cos-sum-≤-3/2
 
   -- Equality holds if and only if a = b = c = √3
   imo-equality-iff : (LHS a b c ≡ 3/2) ⇔ ((a ≡ √ 3ℝ) × (b ≡ √ 3ℝ) × (c ≡ √ 3ℝ))
@@ -51,18 +51,18 @@ module Main
       to-dir : LHS a b c ≡ 3/2 → (a ≡ √ 3ℝ) × (b ≡ √ 3ℝ) × (c ≡ √ 3ℝ)
       to-dir lhs≡3/2 =
         let
-          cos-sum≡3/2             = Relation.Binary.PropositionalEquality.trans
-                                      (Relation.Binary.PropositionalEquality.sym lhs≡cos)
+          cos-sum≡3/2             = Eq.trans
+                                      (Eq.sym lhs≡cos)
                                       lhs≡3/2
           (A≡π/3 , B≡π/3 , C≡π/3) = cos-sum-eq→angles-π/3 cos-sum≡3/2
-          a≡√3 = Relation.Binary.PropositionalEquality.trans
-            (Relation.Binary.PropositionalEquality.sym tanA≡a)
+          a≡√3 = Eq.trans
+            (Eq.sym tanA≡a)
             (Function.Bundles.Inverse.to (tan-eq-√3 A-in) A≡π/3)
-          b≡√3 = Relation.Binary.PropositionalEquality.trans
-            (Relation.Binary.PropositionalEquality.sym tanB≡b)
+          b≡√3 = Eq.trans
+            (Eq.sym tanB≡b)
             (Function.Bundles.Inverse.to (tan-eq-√3 B-in) B≡π/3)
-          c≡√3 = Relation.Binary.PropositionalEquality.trans
-            (Relation.Binary.PropositionalEquality.sym tanC≡c)
+          c≡√3 = Eq.trans
+            (Eq.sym tanC≡c)
             (Function.Bundles.Inverse.to (tan-eq-√3 C-in) C≡π/3)
         in
         (a≡√3 , b≡√3 , c≡√3)
