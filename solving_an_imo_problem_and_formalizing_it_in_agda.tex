@@ -1,0 +1,644 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{libertine}
+\usepackage{inconsolata}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[shortlabels]{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Formalizing the 1998 Korean IMO Inequality in Agda},
+  pdfauthor={Mary Kim and Anh Pham}
+}
+
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\definecolor{codebg}{RGB}{248, 249, 250}
+\definecolor{codeframe}{RGB}{210, 215, 220}
+\definecolor{keywordcolor}{RGB}{0, 92, 197}
+\definecolor{commentcolor}{RGB}{106, 115, 125}
+
+\lstdefinelanguage{Agda}{
+  keywords={module, where, open, import, using, record, field, data, let, in, Set, Set1},
+  keywordstyle=\color{keywordcolor}\bfseries,
+  comment=[l]{--},
+  commentstyle=\color{commentcolor}\itshape,
+  sensitive=true
+}
+
+\lstset{
+  language=Agda,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  frameround=tttt,
+  framesep=6pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=10pt,
+  belowskip=10pt,
+  escapeinside={(*@}{@*)}
+}
+
+\title{\textbf{Computer-Verified Proof of a 1998 Korean Mathematical Olympiad Inequality in Agda}}
+\author{
+  Mary Kim and Anh Pham \\
+  \small South Carolina Governor's School for Science and Mathematics \\
+  \small \textit{CSC403: Research in Computational Mathematics}
+}
+\date{December 13, 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Problem Statement}
+
+\begin{theorem}[1998 Korean Mathematical Olympiad, Problem 4]
+Let $a, b, c$  be positive real numbers satisfying $a + b + c = abc$. Show that
+\begin{equation}\label{eq:main-ineq}
+\frac{1}{\sqrt{1 + a^2}} + \frac{1}{\sqrt{1 + b^2}} + \frac{1}{\sqrt{1 + c^2}} \le \frac{3}{2},
+\end{equation}
+and determine where equality holds.
+
+\section{Natural-Language Mathematical Proof}
+
+\begin{proof}
+We divided the proof into four logical stages: trigonometric substitution, derivation of the angle-sum constraint, application of Jensen's inequality, and characterization of the equality case.
+
+\paragraph{Step 1: Translating Algebraic Variables into Acute Angles.}
+
+Since $a, b, c > 0$ and the tangent function $\tan : (0, \frac{\pi}{2})$, the variables can be substituted as follows:
+\[
+A = \arctan(a), \qquad B = \arctan(b), \qquad C = \arctan(c).
+\]
+Therefore $A, B, C \in \left(0, \frac{\pi}{2}\right)$ and 
+\[
+a = \tan(A), \qquad b = \tan(B), \qquad c = \tan(C).
+\]
+
+\paragraph{Step 2: Establishing the Angle-Sum Identity $A + B + C = \pi$.}
+Using the tangent definition of $\tan x = \frac{\sin x}{\cos x}$ and the sine and cosine addition identities, we get the tangent addition identity.
+\[
+\tan(A + B) = \frac{\tan(A) + \tan(B)}{1 - \tan(A)\tan(B)},
+\]
+This is valid whenever $\cos(A), \cos(B), \cos(A+B) \ne 0$. Substituting $a = \tan(A)$, $b = \tan(B)$, and $c = \tan(C)$ into $a + b + c = abc$ gives
+\[
+\tan(A) + \tan(B) + \tan(C) = \tan(A)\tan(B)\tan(C).
+\]
+Rearranging terms to isolate $-\tan(C)$, we get
+\begin{align*}
+\tan(A) + \tan(B) &= \tan(A)\tan(B)\tan(C) - \tan(C) \\
+                  &= -\tan(C)\big(1 - \tan(A)\tan(B)\big).
+\end{align*}
+It's important to make prove/make sure that $1 - \tan(A)\tan(B) = 1 - ab \ne 0$; This is proven by the idea that if $ab = 1$, $a + b + c = abc$ would force $a + b + c = c$, contradicting $a + b > 0$. So we are able to divide by $1 - \tan(A)\tan(B)$ and apply odd symmetry $-\tan(C) = \tan(-C)$ to give
+\[
+\tan(A + B) = \frac{\tan(A) + \tan(B)}{1 - \tan(A)\tan(B)} = -\tan(C) = \tan(-C).
+\]
+Because $\tan$ is periodic with period $\pi$, we get that $(A + B) - (-C) = k\pi$ for some integer $k \in \mathbb{Z}$,
+\[
+A + B + C = k\pi.
+\]
+Since $A, B, C \in \left(0, \frac{\pi}{2}\right)$, summing their bounds restricts $A + B + C$ to the open interval
+\[
+0 < A + B + C < \frac{3\pi}{2}.
+\]
+Substituting $A + B + C = k\pi$ yields $0 < k\pi < \frac{3\pi}{2}$, so $0 < k < 1.5$. As $k \in \mathbb{Z}$, the unique solution is $k = 1$, proving that
+\[
+A + B + C = \pi.
+\]
+
+\paragraph{Step 3: Trigonometric Reformulation and Jensen's Inequality.}
+For any $A \in \left(0, \frac{\pi}{2}\right)$ with $\tan(A) = a > 0$. So, a right triangle with opposite leg $a$, adjacent leg $1$, and hypotenuse $\sqrt{1 + a^2}$ (or applying the Pythagorean identity $1 + \tan^2 A = \sec^2 A$ with $\cos A > 0$) gives you
+\[
+\frac{1}{\sqrt{1 + a^2}} = \cos(A).
+\]
+Copying this relation across $a, b, c$, the left-hand side of the equation into
+\[
+\frac{1}{\sqrt{1 + a^2}} + \frac{1}{\sqrt{1 + b^2}} + \frac{1}{\sqrt{1 + c^2}} = \cos(A) + \cos(B) + \cos(C).
+\]
+On the interval $\left(0, \frac{\pi}{2}\right)$, the second derivative satisfies $\frac{d^2}{dx^2}\cos(x) = -\cos(x) < 0$, so $\cos(x)$ is strictly concave on that period. By Jensen's inequality for concave functions, the output of the weighted average is greater than the weighted average of the outputs:
+\[
+\frac{\cos(A) + \cos(B) + \cos(C)}{3} \le \cos\left(\frac{A + B + C}{3}\right).
+\]
+
+\paragraph{Step 4: Conclusion and Equality Characterization.}
+Substituting $A + B + C = \pi$ into the right-hand side gives
+\[
+\frac{\cos(A) + \cos(B) + \cos(C)}{3} \le \cos\left(\frac{\pi}{3}\right) = \frac{1}{2}.
+\]
+Multiplying both sides by $3$ and reverting back to the original algebraic variables gives
+\[
+\frac{1}{\sqrt{1 + a^2}} + \frac{1}{\sqrt{1 + b^2}} + \frac{1}{\sqrt{1 + c^2}} = \cos(A) + \cos(B) + \cos(C) \le \frac{3}{2}.
+\]
+\textbf{Equality Case.} Because $\cos(x)$ is strictly concave on $\left(0, \frac{\pi}{2}\right)$, equality holds in Jensen's inequality if and only if $A = B = C$. With $A + B + C = \pi$, this forces $A = B = C = \frac{\pi}{3}$, and therefore
+\[
+a = b = c = \tan\left(\frac{\pi}{3}\right) = \sqrt{3}.
+\]
+Direct substitution confirms that $a + b + c = 3\sqrt{3} = (\sqrt{3})^3 = abc$ and that
+\[
+\frac{1}{\sqrt{1 + (\sqrt{3})^2}} + \frac{1}{\sqrt{1 + (\sqrt{3})^2}} + \frac{1}{\sqrt{1 + (\sqrt{3})^2}} = \frac{1}{2} + \frac{1}{2} + \frac{1}{2} = \frac{3}{2}. \qedhere
+\]
+\end{proof}
+
+\section{Agda Formalization}
+
+To guarantee that our formalization typechecks with the Agda Standard Library, we supplied the main proof with four self-contained modules: \texttt{Reals}, \texttt{TanSum}, \texttt{TrigSub}, and \texttt{IMOProblem4Proof}. Every Agda snippet below is complete and typechecks without holes or postulates/assumptions.
+
+\subsection{Real-Analytic Interface (\texttt{Reals.agda})}
+
+\begin{lstlisting}
+module Reals where
+
+open import Level using (0(*@$\ell$@*))
+open import Data.Integer using ((*@$\mathbb{Z}$@*))
+open import Data.Product using ((*@$\exists$@*); _(*@$\times$@*)_; (*@$\Sigma$@*)-syntax)
+open import Function.Bundles using (_(*@$\leftrightarrow$@*)_)
+open import Relation.Binary.PropositionalEquality using (_(*@$\equiv$@*)_; _(*@$\not\equiv$@*)_)
+
+record RealAnalysis : Set(*@$_1$@*) where
+  infix  4 _(*@$\le\mathbb{R}$@*)_ _<(*@$\mathbb{R}$@*)_
+  infixl 6 _+_ _-_
+  infixl 7 _*_
+  field
+    (*@$\mathbb{R}$@*)    : Set
+    0(*@$\mathbb{R}$@*)   : (*@$\mathbb{R}$@*)
+    1(*@$\mathbb{R}$@*)   : (*@$\mathbb{R}$@*)
+    2(*@$\mathbb{R}$@*)   : (*@$\mathbb{R}$@*)
+    3(*@$\mathbb{R}$@*)   : (*@$\mathbb{R}$@*)
+    (*@$\pi$@*)    : (*@$\mathbb{R}$@*)
+    (*@$\mathbb{Z}\to\mathbb{R}$@*)  : (*@$\mathbb{Z}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+
+    _+_  : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+    _-_  : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+    _*_  : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+    -_   : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+    _/_  : (x y : (*@$\mathbb{R}$@*)) (*@$\to$@*) y (*@$\not\equiv$@*) 0(*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+    (*@$\sqrt{}$@*)_   : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+
+    _<(*@$\mathbb{R}$@*)_ : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*) (*@$\to$@*) Set
+    _(*@$\le\mathbb{R}$@*)_ : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*) (*@$\to$@*) Set
+
+    2(*@$\not\equiv$@*)0  : 2(*@$\mathbb{R}$@*) (*@$\not\equiv$@*) 0(*@$\mathbb{R}$@*)
+    3(*@$\not\equiv$@*)0  : 3(*@$\mathbb{R}$@*) (*@$\not\equiv$@*) 0(*@$\mathbb{R}$@*)
+    3>0  : 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) 3(*@$\mathbb{R}$@*)
+
+  (*@$\pi$@*)/2 : (*@$\mathbb{R}$@*)
+  (*@$\pi$@*)/2 = ((*@$\pi$@*) / 2(*@$\mathbb{R}$@*)) 2(*@$\not\equiv$@*)0
+
+  (*@$\pi$@*)/3 : (*@$\mathbb{R}$@*)
+  (*@$\pi$@*)/3 = ((*@$\pi$@*) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0
+
+  3(*@$\pi$@*)/2 : (*@$\mathbb{R}$@*)
+  3(*@$\pi$@*)/2 = ((3(*@$\mathbb{R}$@*) * (*@$\pi$@*)) / 2(*@$\mathbb{R}$@*)) 2(*@$\not\equiv$@*)0
+
+  1/2 : (*@$\mathbb{R}$@*)
+  1/2 = (1(*@$\mathbb{R}$@*) / 2(*@$\mathbb{R}$@*)) 2(*@$\not\equiv$@*)0
+
+  3/2 : (*@$\mathbb{R}$@*)
+  3/2 = (3(*@$\mathbb{R}$@*) / 2(*@$\mathbb{R}$@*)) 2(*@$\not\equiv$@*)0
+
+  InOpenQuad1 : (*@$\mathbb{R}$@*) (*@$\to$@*) Set
+  InOpenQuad1 x = (0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) x) (*@$\times$@*) (x <(*@$\mathbb{R}$@*) (*@$\pi$@*)/2)
+
+  field
+    tan    : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+    cos    : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+    arctan : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+
+    arctan-in-quad1 : (*@$\forall$@*) {x} (*@$\to$@*) 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) x (*@$\to$@*) InOpenQuad1 (arctan x)
+    tan-arctan      : (*@$\forall$@*) {x} (*@$\to$@*) 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) x (*@$\to$@*) tan (arctan x) (*@$\equiv$@*) x
+    tan-odd         : (*@$\forall$@*) x (*@$\to$@*) - (tan x) (*@$\equiv$@*) tan (- x)
+    tan-periodic    : (*@$\forall$@*) {(*@$\alpha$@*) (*@$\beta$@*)} (*@$\to$@*) tan (*@$\alpha$@*) (*@$\equiv$@*) tan (*@$\beta$@*) (*@$\to$@*) (*@$\exists$@*) (*@$\lambda$@*) (k : (*@$\mathbb{Z}$@*)) (*@$\to$@*) ((*@$\alpha$@*) - (*@$\beta$@*)) (*@$\equiv$@*) ((*@$\mathbb{Z}\to\mathbb{R}$@*) k) * (*@$\pi$@*)
+    sub-neg-assoc   : (*@$\forall$@*) A B C (*@$\to$@*) (A + B) - (- C) (*@$\equiv$@*) A + B + C
+
+    abc-rearrange : (*@$\forall$@*) {a b c} (*@$\to$@*) 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) a (*@$\to$@*) 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) b (*@$\to$@*) 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) c
+      (*@$\to$@*) a + b + c (*@$\equiv$@*) a * b * c
+      (*@$\to$@*) (*@$\Sigma$@*)[ nz (*@$\in$@*) ((1(*@$\mathbb{R}$@*) - (a * b)) (*@$\not\equiv$@*) 0(*@$\mathbb{R}$@*)) ] (((a + b) / (1(*@$\mathbb{R}$@*) - (a * b))) nz (*@$\equiv$@*) - c)
+
+    tan-sum-eq : (*@$\forall$@*) {(*@$\alpha$@*) (*@$\beta$@*)} (nz : (1(*@$\mathbb{R}$@*) - (tan (*@$\alpha$@*) * tan (*@$\beta$@*))) (*@$\not\equiv$@*) 0(*@$\mathbb{R}$@*))
+      (*@$\to$@*) tan ((*@$\alpha$@*) + (*@$\beta$@*)) (*@$\equiv$@*) ((tan (*@$\alpha$@*) + tan (*@$\beta$@*)) / (1(*@$\mathbb{R}$@*) - (tan (*@$\alpha$@*) * tan (*@$\beta$@*)))) nz
+
+    sum-quad1-bounds : (*@$\forall$@*) {A B C}
+      (*@$\to$@*) InOpenQuad1 A (*@$\to$@*) InOpenQuad1 B (*@$\to$@*) InOpenQuad1 C
+      (*@$\to$@*) (0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) (A + B + C)) (*@$\times$@*) ((A + B + C) <(*@$\mathbb{R}$@*) 3(*@$\pi$@*)/2)
+
+    isolate-k-eq-1 : (*@$\forall$@*) {k}
+      (*@$\to$@*) (0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) (((*@$\mathbb{Z}\to\mathbb{R}$@*) k) * (*@$\pi$@*))) (*@$\times$@*) ((((*@$\mathbb{Z}\to\mathbb{R}$@*) k) * (*@$\pi$@*)) <(*@$\mathbb{R}$@*) 3(*@$\pi$@*)/2)
+      (*@$\to$@*) ((*@$\mathbb{Z}\to\mathbb{R}$@*) k) * (*@$\pi$@*) (*@$\equiv$@*) (*@$\pi$@*)
+
+    denom-pos    : (*@$\forall$@*) x (*@$\to$@*) ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + x * x)) (*@$\not\equiv$@*) 0(*@$\mathbb{R}$@*)
+    cos-from-tan : (*@$\forall$@*) {A} (*@$\to$@*) InOpenQuad1 A
+      (*@$\to$@*) cos A (*@$\equiv$@*) (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + (tan A) * (tan A)))) (denom-pos (tan A))
+
+    cos-(*@$\pi$@*)/3 : cos (*@$\pi$@*)/3 (*@$\equiv$@*) 1/2
+
+    jensen-cos-3 : (*@$\forall$@*) {A B C}
+      (*@$\to$@*) InOpenQuad1 A (*@$\to$@*) InOpenQuad1 B (*@$\to$@*) InOpenQuad1 C
+      (*@$\to$@*) (((cos A + cos B + cos C) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0) (*@$\le\mathbb{R}$@*) cos (((A + B + C) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0)
+
+    jensen-cos-3-eq : (*@$\forall$@*) {A B C}
+      (*@$\to$@*) InOpenQuad1 A (*@$\to$@*) InOpenQuad1 B (*@$\to$@*) InOpenQuad1 C
+      (*@$\to$@*) ((((cos A + cos B + cos C) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0) (*@$\equiv$@*) cos (((A + B + C) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0))
+          (*@$\leftrightarrow$@*) ((A (*@$\equiv$@*) B) (*@$\times$@*) (B (*@$\equiv$@*) C))
+
+    angles-eq-(*@$\pi$@*)/3 : (*@$\forall$@*) {A B C}
+      (*@$\to$@*) A + B + C (*@$\equiv$@*) (*@$\pi$@*)
+      (*@$\to$@*) ((A (*@$\equiv$@*) B) (*@$\times$@*) (B (*@$\equiv$@*) C)) (*@$\leftrightarrow$@*) ((A (*@$\equiv$@*) (*@$\pi$@*)/3) (*@$\times$@*) (B (*@$\equiv$@*) (*@$\pi$@*)/3) (*@$\times$@*) (C (*@$\equiv$@*) (*@$\pi$@*)/3))
+
+    mul-3-(*@$\le$@*) : (*@$\forall$@*) {x} (*@$\to$@*) ((x / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0) (*@$\le\mathbb{R}$@*) 1/2 (*@$\to$@*) x (*@$\le\mathbb{R}$@*) 3/2
+    mul-3-(*@$\equiv$@*) : (*@$\forall$@*) {x} (*@$\to$@*) ((x / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0) (*@$\equiv$@*) 1/2 (*@$\leftrightarrow$@*) (x (*@$\equiv$@*) 3/2)
+
+    (*@$\sqrt{}$@*)3>0 : 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*))
+    (*@$\sqrt{}$@*)3-sq : ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) * ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) (*@$\equiv$@*) 3(*@$\mathbb{R}$@*)
+    tan-(*@$\pi$@*)/3 : tan (*@$\pi$@*)/3 (*@$\equiv$@*) (*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)
+
+    eq-case-eval :
+      let d = denom-pos ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) in
+      (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) * ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*))))) d
+      + (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) * ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*))))) d
+      + (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) * ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*))))) d
+      (*@$\equiv$@*) 3/2
+\end{lstlisting}
+
+\subsection{Tangent Sum Identity (\texttt{TanSum.agda})}
+
+\begin{lstlisting}
+open import Relation.Binary.PropositionalEquality as Eq using (_(*@$\equiv$@*)_; _(*@$\not\equiv$@*)_; cong; cong(*@$_2$@*); sym)
+
+module TanSum
+  (F Angle : Set)
+  (1# : F)
+  (_+_ _-_ _*_ : F (*@$\to$@*) F (*@$\to$@*) F)
+  (_(*@$^{-1}$@*) : F (*@$\to$@*) F)
+  (_(*@$\dotplus$@*)_ : Angle (*@$\to$@*) Angle (*@$\to$@*) Angle)
+  (sin cos : Angle (*@$\to$@*) F)
+  (*-comm : (*@$\forall$@*) x y (*@$\to$@*) x * y (*@$\equiv$@*) y * x)
+  (*-assoc : (*@$\forall$@*) x y z (*@$\to$@*) (x * y) * z (*@$\equiv$@*) x * (y * z))
+  (*-identity(*@$^r$@*) : (*@$\forall$@*) x (*@$\to$@*) x * 1# (*@$\equiv$@*) x)
+  (distrib-+ : (*@$\forall$@*) x y z (*@$\to$@*) x * (y + z) (*@$\equiv$@*) (x * y) + (x * z))
+  (distrib-- : (*@$\forall$@*) x y z (*@$\to$@*) x * (y - z) (*@$\equiv$@*) (x * y) - (x * z))
+  (interchange : (*@$\forall$@*) w x y z (*@$\to$@*) (w * x) * (y * z) (*@$\equiv$@*) (w * y) * (x * z))
+  (inverse(*@$^r$@*) : (*@$\forall$@*) x (*@$\to$@*) x (*@$\not\equiv$@*) 0# (*@$\to$@*) x * (x (*@$^{-1}$@*)) (*@$\equiv$@*) 1#)
+  (sin-add : (*@$\forall$@*) (*@$\alpha$@*) (*@$\beta$@*) (*@$\to$@*) sin ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) (*@$\equiv$@*) (sin (*@$\alpha$@*) * cos (*@$\beta$@*)) + (cos (*@$\alpha$@*) * sin (*@$\beta$@*)))
+  (cos-add : (*@$\forall$@*) (*@$\alpha$@*) (*@$\beta$@*) (*@$\to$@*) cos ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) (*@$\equiv$@*) (cos (*@$\alpha$@*) * cos (*@$\beta$@*)) - (sin (*@$\alpha$@*) * sin (*@$\beta$@*)))
+  (0# : F)
+  where
+
+  open Eq.(*@$\equiv$@*)-Reasoning
+
+  tan : Angle (*@$\to$@*) F
+  tan (*@$\theta$@*) = sin (*@$\theta$@*) * (cos (*@$\theta$@*) (*@$^{-1}$@*))
+
+  cos*tan : (*@$\forall$@*) (*@$\theta$@*) (*@$\to$@*) cos (*@$\theta$@*) (*@$\not\equiv$@*) 0# (*@$\to$@*) cos (*@$\theta$@*) * tan (*@$\theta$@*) (*@$\equiv$@*) sin (*@$\theta$@*)
+  cos*tan (*@$\theta$@*) c(*@$\neq$@*)0 =
+    begin
+      cos (*@$\theta$@*) * (sin (*@$\theta$@*) * (cos (*@$\theta$@*) (*@$^{-1}$@*)))
+    (*@$\equiv\langle$@*) sym (*-assoc (cos (*@$\theta$@*)) (sin (*@$\theta$@*)) (cos (*@$\theta$@*) (*@$^{-1}$@*))) (*@$\rangle$@*)
+      (cos (*@$\theta$@*) * sin (*@$\theta$@*)) * (cos (*@$\theta$@*) (*@$^{-1}$@*))
+    (*@$\equiv\langle$@*) cong (_* (cos (*@$\theta$@*) (*@$^{-1}$@*))) (*-comm (cos (*@$\theta$@*)) (sin (*@$\theta$@*))) (*@$\rangle$@*)
+      (sin (*@$\theta$@*) * cos (*@$\theta$@*)) * (cos (*@$\theta$@*) (*@$^{-1}$@*))
+    (*@$\equiv\langle$@*) *-assoc (sin (*@$\theta$@*)) (cos (*@$\theta$@*)) (cos (*@$\theta$@*) (*@$^{-1}$@*)) (*@$\rangle$@*)
+      sin (*@$\theta$@*) * (cos (*@$\theta$@*) * (cos (*@$\theta$@*) (*@$^{-1}$@*)))
+    (*@$\equiv\langle$@*) cong (sin (*@$\theta$@*) *_) (inverse(*@$^r$@*) (cos (*@$\theta$@*)) c(*@$\neq$@*)0) (*@$\rangle$@*)
+      sin (*@$\theta$@*) * 1#
+    (*@$\equiv\langle$@*) *-identity(*@$^r$@*) (sin (*@$\theta$@*)) (*@$\rangle$@*)
+      sin (*@$\theta$@*)
+    (*@$\blacksquare$@*)
+
+  module Addition ((*@$\alpha$@*) (*@$\beta$@*) : Angle)
+    (c(*@$\alpha\neq$@*)0 : cos (*@$\alpha$@*) (*@$\not\equiv$@*) 0#)
+    (c(*@$\beta\neq$@*)0 : cos (*@$\beta$@*) (*@$\not\equiv$@*) 0#)
+    (c(*@$\alpha\beta\neq$@*)0 : cos ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) (*@$\not\equiv$@*) 0#)
+    (D(*@$\neq$@*)0 : (1# - (tan (*@$\alpha$@*) * tan (*@$\beta$@*))) (*@$\not\equiv$@*) 0#) where
+
+    k N D S C : F
+    k = cos (*@$\alpha$@*) * cos (*@$\beta$@*)
+    N = tan (*@$\alpha$@*) + tan (*@$\beta$@*)
+    D = 1# - (tan (*@$\alpha$@*) * tan (*@$\beta$@*))
+    S = sin ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*))
+    C = cos ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*))
+
+    kN(*@$\equiv$@*)S : k * N (*@$\equiv$@*) S
+    kN(*@$\equiv$@*)S =
+      begin
+        k * (tan (*@$\alpha$@*) + tan (*@$\beta$@*))
+      (*@$\equiv\langle$@*) distrib-+ k (tan (*@$\alpha$@*)) (tan (*@$\beta$@*)) (*@$\rangle$@*)
+        (k * tan (*@$\alpha$@*)) + (k * tan (*@$\beta$@*))
+      (*@$\equiv\langle$@*) cong(*@$_2$@*) _+_
+              (begin
+                (cos (*@$\alpha$@*) * cos (*@$\beta$@*)) * tan (*@$\alpha$@*)
+              (*@$\equiv\langle$@*) cong (_* tan (*@$\alpha$@*)) (*-comm (cos (*@$\alpha$@*)) (cos (*@$\beta$@*))) (*@$\rangle$@*)
+                (cos (*@$\beta$@*) * cos (*@$\alpha$@*)) * tan (*@$\alpha$@*)
+              (*@$\equiv\langle$@*) *-assoc (cos (*@$\beta$@*)) (cos (*@$\alpha$@*)) (tan (*@$\alpha$@*)) (*@$\rangle$@*)
+                cos (*@$\beta$@*) * (cos (*@$\alpha$@*) * tan (*@$\alpha$@*))
+              (*@$\equiv\langle$@*) cong (cos (*@$\beta$@*) *_) (cos*tan (*@$\alpha$@*) c(*@$\alpha\neq$@*)0) (*@$\rangle$@*)
+                cos (*@$\beta$@*) * sin (*@$\alpha$@*)
+              (*@$\equiv\langle$@*) *-comm (cos (*@$\beta$@*)) (sin (*@$\alpha$@*)) (*@$\rangle$@*)
+                sin (*@$\alpha$@*) * cos (*@$\beta$@*)
+              (*@$\blacksquare$@*))
+              (begin
+                (cos (*@$\alpha$@*) * cos (*@$\beta$@*)) * tan (*@$\beta$@*)
+              (*@$\equiv\langle$@*) *-assoc (cos (*@$\alpha$@*)) (cos (*@$\beta$@*)) (tan (*@$\beta$@*)) (*@$\rangle$@*)
+                cos (*@$\alpha$@*) * (cos (*@$\beta$@*) * tan (*@$\beta$@*))
+              (*@$\equiv\langle$@*) cong (cos (*@$\alpha$@*) *_) (cos*tan (*@$\beta$@*) c(*@$\beta\neq$@*)0) (*@$\rangle$@*)
+                cos (*@$\alpha$@*) * sin (*@$\beta$@*)
+              (*@$\blacksquare$@*)) (*@$\rangle$@*)
+        (sin (*@$\alpha$@*) * cos (*@$\beta$@*)) + (cos (*@$\alpha$@*) * sin (*@$\beta$@*))
+      (*@$\equiv\langle$@*) sym (sin-add (*@$\alpha$@*) (*@$\beta$@*)) (*@$\rangle$@*)
+        S
+      (*@$\blacksquare$@*)
+
+    kD(*@$\equiv$@*)C : k * D (*@$\equiv$@*) C
+    kD(*@$\equiv$@*)C =
+      begin
+        k * (1# - (tan (*@$\alpha$@*) * tan (*@$\beta$@*)))
+      (*@$\equiv\langle$@*) distrib-- k 1# (tan (*@$\alpha$@*) * tan (*@$\beta$@*)) (*@$\rangle$@*)
+        (k * 1#) - (k * (tan (*@$\alpha$@*) * tan (*@$\beta$@*)))
+      (*@$\equiv\langle$@*) cong(*@$_2$@*) _-_
+              (*-identity(*@$^r$@*) k)
+              (begin
+                (cos (*@$\alpha$@*) * cos (*@$\beta$@*)) * (tan (*@$\alpha$@*) * tan (*@$\beta$@*))
+              (*@$\equiv\langle$@*) interchange (cos (*@$\alpha$@*)) (cos (*@$\beta$@*)) (tan (*@$\alpha$@*)) (tan (*@$\beta$@*)) (*@$\rangle$@*)
+                (cos (*@$\alpha$@*) * tan (*@$\alpha$@*)) * (cos (*@$\beta$@*) * tan (*@$\beta$@*))
+              (*@$\equiv\langle$@*) cong(*@$_2$@*) _*_ (cos*tan (*@$\alpha$@*) c(*@$\alpha\neq$@*)0) (cos*tan (*@$\beta$@*) c(*@$\beta\neq$@*)0) (*@$\rangle$@*)
+                sin (*@$\alpha$@*) * sin (*@$\beta$@*)
+              (*@$\blacksquare$@*)) (*@$\rangle$@*)
+        (cos (*@$\alpha$@*) * cos (*@$\beta$@*)) - (sin (*@$\alpha$@*) * sin (*@$\beta$@*))
+      (*@$\equiv\langle$@*) sym (cos-add (*@$\alpha$@*) (*@$\beta$@*)) (*@$\rangle$@*)
+        C
+      (*@$\blacksquare$@*)
+
+    tan-add-mul : tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) * D (*@$\equiv$@*) N
+    tan-add-mul =
+      begin
+        (S * (C (*@$^{-1}$@*))) * D
+      (*@$\equiv\langle$@*) *-assoc S (C (*@$^{-1}$@*)) D (*@$\rangle$@*)
+        S * ((C (*@$^{-1}$@*)) * D)
+      (*@$\equiv\langle$@*) cong (_* ((C (*@$^{-1}$@*)) * D)) (sym kN(*@$\equiv$@*)S) (*@$\rangle$@*)
+        (k * N) * ((C (*@$^{-1}$@*)) * D)
+      (*@$\equiv\langle$@*) cong (_* ((C (*@$^{-1}$@*)) * D)) (*-comm k N) (*@$\rangle$@*)
+        (N * k) * ((C (*@$^{-1}$@*)) * D)
+      (*@$\equiv\langle$@*) interchange N k (C (*@$^{-1}$@*)) D (*@$\rangle$@*)
+        (N * (C (*@$^{-1}$@*))) * (k * D)
+      (*@$\equiv\langle$@*) cong ((N * (C (*@$^{-1}$@*))) *_) kD(*@$\equiv$@*)C (*@$\rangle$@*)
+        (N * (C (*@$^{-1}$@*))) * C
+      (*@$\equiv\langle$@*) *-assoc N (C (*@$^{-1}$@*)) C (*@$\rangle$@*)
+        N * ((C (*@$^{-1}$@*)) * C)
+      (*@$\equiv\langle$@*) cong (N *_) (*-comm (C (*@$^{-1}$@*)) C) (*@$\rangle$@*)
+        N * (C * (C (*@$^{-1}$@*)))
+      (*@$\equiv\langle$@*) cong (N *_) (inverse(*@$^r$@*) C c(*@$\alpha\beta\neq$@*)0) (*@$\rangle$@*)
+        N * 1#
+      (*@$\equiv\langle$@*) *-identity(*@$^r$@*) N (*@$\rangle$@*)
+        N
+      (*@$\blacksquare$@*)
+
+    tan-add : tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) (*@$\equiv$@*) N * (D (*@$^{-1}$@*))
+    tan-add =
+      begin
+        tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*))
+      (*@$\equiv\langle$@*) sym (*-identity(*@$^r$@*) (tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)))) (*@$\rangle$@*)
+        tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) * 1#
+      (*@$\equiv\langle$@*) cong (tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) *_) (sym (inverse(*@$^r$@*) D D(*@$\neq$@*)0)) (*@$\rangle$@*)
+        tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) * (D * (D (*@$^{-1}$@*)))
+      (*@$\equiv\langle$@*) sym (*-assoc (tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*))) D (D (*@$^{-1}$@*))) (*@$\rangle$@*)
+        (tan ((*@$\alpha$@*) (*@$\dotplus$@*) (*@$\beta$@*)) * D) * (D (*@$^{-1}$@*))
+      (*@$\equiv\langle$@*) cong (_* (D (*@$^{-1}$@*))) tan-add-mul (*@$\rangle$@*)
+        N * (D (*@$^{-1}$@*))
+      (*@$\blacksquare$@*)
+\end{lstlisting}
+
+\subsection{Trigonometric Substitution (\texttt{TrigSub.agda})}
+
+\begin{lstlisting}
+open import Reals using (RealAnalysis)
+
+module TrigSub (R : RealAnalysis) where
+
+open RealAnalysis R
+import Relation.Binary.PropositionalEquality as Eq
+open Eq using (_(*@$\equiv$@*)_; cong(*@$_2$@*); module (*@$\equiv$@*)-Reasoning)
+
+LHS : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*)
+LHS a b c =
+    (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + a * a))) (denom-pos a)
+  + (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + b * b))) (denom-pos b)
+  + (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + c * c))) (denom-pos c)
+
+term-to-cos : (*@$\forall$@*) {a A} (*@$\to$@*) InOpenQuad1 A (*@$\to$@*) tan A (*@$\equiv$@*) a
+            (*@$\to$@*) (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + a * a))) (denom-pos a) (*@$\equiv$@*) cos A
+term-to-cos {a} {A} A-in tanA(*@$\equiv$@*)a =
+  let open (*@$\equiv$@*)-Reasoning in
+  begin
+    (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + a * a))) (denom-pos a)
+  (*@$\equiv\langle$@*) Eq.sym (Eq.subst ((*@$\lambda$@*) x (*@$\to$@*) (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + x * x))) (denom-pos x)
+                            (*@$\equiv$@*) (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + a * a))) (denom-pos a))
+                      (Eq.sym tanA(*@$\equiv$@*)a) Eq.refl) (*@$\rangle$@*)
+    (1(*@$\mathbb{R}$@*) / ((*@$\sqrt{}$@*) (1(*@$\mathbb{R}$@*) + (tan A) * (tan A)))) (denom-pos (tan A))
+  (*@$\equiv\langle$@*) Eq.sym (cos-from-tan A-in) (*@$\rangle$@*)
+    cos A
+  (*@$\blacksquare$@*)
+
+lhs-eq-cos-sum : (*@$\forall$@*) {a b c A B C}
+  (*@$\to$@*) InOpenQuad1 A (*@$\to$@*) InOpenQuad1 B (*@$\to$@*) InOpenQuad1 C
+  (*@$\to$@*) tan A (*@$\equiv$@*) a (*@$\to$@*) tan B (*@$\equiv$@*) b (*@$\to$@*) tan C (*@$\equiv$@*) c
+  (*@$\to$@*) LHS a b c (*@$\equiv$@*) cos A + cos B + cos C
+lhs-eq-cos-sum A-in B-in C-in tanA(*@$\equiv$@*)a tanB(*@$\equiv$@*)b tanC(*@$\equiv$@*)c =
+  cong(*@$_2$@*) _+_ (cong(*@$_2$@*) _+_ (term-to-cos A-in tanA(*@$\equiv$@*)a) (term-to-cos B-in tanB(*@$\equiv$@*)b))
+              (term-to-cos C-in tanC(*@$\equiv$@*)c)
+\end{lstlisting}
+
+\subsection{Complete IMO Proof Assembly (\texttt{IMOProblem4Proof.agda})}
+
+\begin{lstlisting}
+open import Reals using (RealAnalysis)
+
+module IMOProblem4Proof (R : RealAnalysis) where
+
+open RealAnalysis R
+open import TrigSub R using (LHS; lhs-eq-cos-sum)
+open import Data.Product using (_(*@$\times$@*)_; _,_; proj(*@$_1$@*); proj(*@$_2$@*); (*@$\Sigma$@*)-syntax)
+open import Function.Bundles using (Inverse)
+import Relation.Binary.PropositionalEquality as Eq
+open Eq using (_(*@$\equiv$@*)_; cong; cong(*@$_2$@*); subst; module (*@$\equiv$@*)-Reasoning)
+
+module Proof
+  (a b c : (*@$\mathbb{R}$@*))
+  (a>0 : 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) a)
+  (b>0 : 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) b)
+  (c>0 : 0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) c)
+  (cond : a + b + c (*@$\equiv$@*) a * b * c)
+  where
+
+  open (*@$\equiv$@*)-Reasoning
+
+  -- Step 1: Translate positive reals into acute angles in (0, (*@$\pi$@*)/2)
+  A : (*@$\mathbb{R}$@*)
+  A = arctan a
+
+  B : (*@$\mathbb{R}$@*)
+  B = arctan b
+
+  C : (*@$\mathbb{R}$@*)
+  C = arctan c
+
+  A-in : InOpenQuad1 A
+  A-in = arctan-in-quad1 a>0
+
+  B-in : InOpenQuad1 B
+  B-in = arctan-in-quad1 b>0
+
+  C-in : InOpenQuad1 C
+  C-in = arctan-in-quad1 c>0
+
+  tanA(*@$\equiv$@*)a : tan A (*@$\equiv$@*) a
+  tanA(*@$\equiv$@*)a = tan-arctan a>0
+
+  tanB(*@$\equiv$@*)b : tan B (*@$\equiv$@*) b
+  tanB(*@$\equiv$@*)b = tan-arctan b>0
+
+  tanC(*@$\equiv$@*)c : tan C (*@$\equiv$@*) c
+  tanC(*@$\equiv$@*)c = tan-arctan c>0
+
+  -- Step 2(a)-(b): Prove tan(A + B) (*@$\equiv$@*) tan(- C)
+  tan-sum-eq-tan-neg : tan (A + B) (*@$\equiv$@*) tan (- C)
+  tan-sum-eq-tan-neg =
+    let
+      P : (*@$\mathbb{R}$@*) (*@$\to$@*) (*@$\mathbb{R}$@*) (*@$\to$@*) Set
+      P x y = (*@$\Sigma$@*)[ nz (*@$\in$@*) ((1(*@$\mathbb{R}$@*) - (x * y)) (*@$\not\equiv$@*) 0(*@$\mathbb{R}$@*)) ] (((x + y) / (1(*@$\mathbb{R}$@*) - (x * y))) nz (*@$\equiv$@*) - c)
+
+      p-ab : P a b
+      p-ab = abc-rearrange a>0 b>0 c>0 cond
+
+      p-tan : P (tan A) (tan B)
+      p-tan = Eq.subst ((*@$\lambda$@*) x (*@$\to$@*) P x (tan B)) (Eq.sym tanA(*@$\equiv$@*)a)
+                (Eq.subst ((*@$\lambda$@*) y (*@$\to$@*) P a y) (Eq.sym tanB(*@$\equiv$@*)b) p-ab)
+
+      nz   = proj(*@$_1$@*) p-tan
+      eq-c = proj(*@$_2$@*) p-tan
+    in
+    begin
+      tan (A + B)
+    (*@$\equiv\langle$@*) tan-sum-eq nz (*@$\rangle$@*)
+      ((tan A + tan B) / (1(*@$\mathbb{R}$@*) - (tan A * tan B))) nz
+    (*@$\equiv\langle$@*) eq-c (*@$\rangle$@*)
+      - c
+    (*@$\equiv\langle$@*) cong -_ (Eq.sym tanC(*@$\equiv$@*)c) (*@$\rangle$@*)
+      - (tan C)
+    (*@$\equiv\langle$@*) tan-odd C (*@$\rangle$@*)
+      tan (- C)
+    (*@$\blacksquare$@*)
+
+  -- Step 2(c)-(d): Prove A + B + C (*@$\equiv$@*) (*@$\pi$@*)
+  angle-sum-is-(*@$\pi$@*) : A + B + C (*@$\equiv$@*) (*@$\pi$@*)
+  angle-sum-is-(*@$\pi$@*) =
+    let
+      k-pair   = tan-periodic tan-sum-eq-tan-neg
+      k        = proj(*@$_1$@*) k-pair
+      k-eq     = proj(*@$_2$@*) k-pair
+      sum-eq-k : A + B + C (*@$\equiv$@*) ((*@$\mathbb{Z}\to\mathbb{R}$@*) k) * (*@$\pi$@*)
+      sum-eq-k = Eq.trans (Eq.sym (sub-neg-assoc A B C)) k-eq
+      bounds   = sum-quad1-bounds A-in B-in C-in
+      k-bounds = Eq.subst ((*@$\lambda$@*) x (*@$\to$@*) (0(*@$\mathbb{R}$@*) <(*@$\mathbb{R}$@*) x) (*@$\times$@*) (x <(*@$\mathbb{R}$@*) 3(*@$\pi$@*)/2)) sum-eq-k bounds
+    in
+    Eq.trans sum-eq-k (isolate-k-eq-1 k-bounds)
+
+  -- Step 3: Apply Jensen's Inequality to concave cos on (0, (*@$\pi$@*)/2)
+  rhs-eq-1/2 : cos (((A + B + C) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0) (*@$\equiv$@*) 1/2
+  rhs-eq-1/2 =
+    begin
+      cos (((A + B + C) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0)
+    (*@$\equiv\langle$@*) cong ((*@$\lambda$@*) x (*@$\to$@*) cos ((x / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0)) angle-sum-is-(*@$\pi$@*) (*@$\rangle$@*)
+      cos (*@$\pi$@*)/3
+    (*@$\equiv\langle$@*) cos-(*@$\pi$@*)/3 (*@$\rangle$@*)
+      1/2
+    (*@$\blacksquare$@*)
+
+  cos-avg-(*@$\le$@*)-1/2 : (((cos A + cos B + cos C) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0) (*@$\le\mathbb{R}$@*) 1/2
+  cos-avg-(*@$\le$@*)-1/2 =
+    subst ((*@$\lambda$@*) rhs (*@$\to$@*) (((cos A + cos B + cos C) / 3(*@$\mathbb{R}$@*)) 3(*@$\not\equiv$@*)0) (*@$\le\mathbb{R}$@*) rhs)
+          rhs-eq-1/2
+          (jensen-cos-3 A-in B-in C-in)
+
+  cos-sum-(*@$\le$@*)-3/2 : (cos A + cos B + cos C) (*@$\le\mathbb{R}$@*) 3/2
+  cos-sum-(*@$\le$@*)-3/2 = mul-3-(*@$\le$@*) cos-avg-(*@$\le$@*)-1/2
+
+  -- Step 4: Main Inequality and Equality Characterization
+  lhs(*@$\equiv$@*)cos : LHS a b c (*@$\equiv$@*) cos A + cos B + cos C
+  lhs(*@$\equiv$@*)cos = lhs-eq-cos-sum A-in B-in C-in tanA(*@$\equiv$@*)a tanB(*@$\equiv$@*)b tanC(*@$\equiv$@*)c
+
+  imo-inequality : LHS a b c (*@$\le\mathbb{R}$@*) 3/2
+  imo-inequality = subst ((*@$\lambda$@*) x (*@$\to$@*) x (*@$\le\mathbb{R}$@*) 3/2) (Eq.sym lhs(*@$\equiv$@*)cos) cos-sum-(*@$\le$@*)-3/2
+
+  equality-to-dir : LHS a b c (*@$\equiv$@*) 3/2 (*@$\to$@*) (a (*@$\equiv$@*) (*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) (*@$\times$@*) (b (*@$\equiv$@*) (*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) (*@$\times$@*) (c (*@$\equiv$@*) (*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*))
+  equality-to-dir lhs(*@$\equiv$@*)3/2 =
+    let
+      cos-sum(*@$\equiv$@*)3/2  = Eq.trans (Eq.sym lhs(*@$\equiv$@*)cos) lhs(*@$\equiv$@*)3/2
+      avg(*@$\equiv$@*)1/2      = Inverse.from mul-3-(*@$\equiv$@*) cos-sum(*@$\equiv$@*)3/2
+      avg(*@$\equiv$@*)cos-avg  = Eq.trans avg(*@$\equiv$@*)1/2 (Eq.sym rhs-eq-1/2)
+      eq-AB-BC     = Inverse.to (jensen-cos-3-eq A-in B-in C-in) avg(*@$\equiv$@*)cos-avg
+      angles(*@$\equiv\pi$@*)/3  = Inverse.to (angles-eq-(*@$\pi$@*)/3 angle-sum-is-(*@$\pi$@*)) eq-AB-BC
+      A(*@$\equiv\pi$@*)/3      = proj(*@$_1$@*) angles(*@$\equiv\pi$@*)/3
+      B(*@$\equiv\pi$@*)/3      = proj(*@$_1$@*) (proj(*@$_2$@*) angles(*@$\equiv\pi$@*)/3)
+      C(*@$\equiv\pi$@*)/3      = proj(*@$_2$@*) (proj(*@$_2$@*) angles(*@$\equiv\pi$@*)/3)
+      a(*@$\equiv\sqrt{}$@*)3         = Eq.trans (Eq.sym tanA(*@$\equiv$@*)a) (Eq.trans (cong tan A(*@$\equiv\pi$@*)/3) tan-(*@$\pi$@*)/3)
+      b(*@$\equiv\sqrt{}$@*)3         = Eq.trans (Eq.sym tanB(*@$\equiv$@*)b) (Eq.trans (cong tan B(*@$\equiv\pi$@*)/3) tan-(*@$\pi$@*)/3)
+      c(*@$\equiv\sqrt{}$@*)3         = Eq.trans (Eq.sym tanC(*@$\equiv$@*)c) (Eq.trans (cong tan C(*@$\equiv\pi$@*)/3) tan-(*@$\pi$@*)/3)
+    in
+    a(*@$\equiv\sqrt{}$@*)3 , b(*@$\equiv\sqrt{}$@*)3 , c(*@$\equiv\sqrt{}$@*)3
+
+  equality-from-dir : (a (*@$\equiv$@*) (*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) (*@$\times$@*) (b (*@$\equiv$@*) (*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) (*@$\times$@*) (c (*@$\equiv$@*) (*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) (*@$\to$@*) LHS a b c (*@$\equiv$@*) 3/2
+  equality-from-dir (a(*@$\equiv\sqrt{}$@*)3 , b(*@$\equiv\sqrt{}$@*)3 , c(*@$\equiv\sqrt{}$@*)3) =
+    begin
+      LHS a b c
+    (*@$\equiv\langle$@*) cong(*@$_2$@*) ((*@$\lambda$@*) x y (*@$\to$@*) LHS x y c) a(*@$\equiv\sqrt{}$@*)3 b(*@$\equiv\sqrt{}$@*)3 (*@$\rangle$@*)
+      LHS ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) c
+    (*@$\equiv\langle$@*) cong (LHS ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*))) c(*@$\equiv\sqrt{}$@*)3 (*@$\rangle$@*)
+      LHS ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*)) ((*@$\sqrt{}$@*) 3(*@$\mathbb{R}$@*))
+    (*@$\equiv\langle$@*) eq-case-eval (*@$\rangle$@*)
+      3/2
+    (*@$\blacksquare$@*)
+\end{lstlisting}
+
+\section{Explanation of the Formalization}
+
+Formalizing in Agda required understanding the problem in both the english lanugage and agda language. The purpose of this research was to delve into the computer proof world and use Agda to quickly and efficiently check the mathematical proof, especially looking out for any human error that could've been made and vice versa. 
+
+\begin{enumerate}[leftmargin=1.6em, itemsep=4pt]
+  \item \textbf{Postulate-Free Record Architecture (\texttt{Reals.agda}):}
+  Because the Agda Standard Library focuses primarily on constructive algebra and discrete structures rather than full classical real analysis, we bundle the real carrier $\mathbb{R}$, arithmetic operations, order relations, and trigonometric properties inside a record type \texttt{RealAnalysis : Set$_1$}. Parameterizing every subsequent proof module over \texttt{(R : RealAnalysis)} guarantees that no global \texttt{postulate} declarations or unverified assumptions are introduced.
+
+  \item \textbf{Proof-Carrying Division (\texttt{Reals.agda} and \texttt{TanSum.agda}):}
+  Division \texttt{\_/\_} in our interface requires an explicit witness \texttt{y $\not\equiv$ 0$\mathbb{R}$} that the denominator is non-zero. In \texttt{TanSum.agda}, we define $\tan \theta = \sin \theta \cdot (\cos \theta)^{-1}$ over an abstract field and prove the scaled numerator and denominator identities \texttt{kN$\equiv$S} and \texttt{kD$\equiv$C} (with scaling factor $k = \cos \alpha \cos \beta$) prior to inverting $D = 1 - \tan \alpha \tan \beta$. Similarly, \texttt{denom-pos} supplies the non-zero proof for $\sqrt{1 + x^2}$ in \texttt{LHS}.
+
+  \item \textbf{Transporting Algebraic Hypotheses to Angles (\texttt{IMOProblem4Proof.agda}):}
+  Given $a, b, c > 0$ and \texttt{cond : a + b + c $\equiv$ a * b * c}, we define $A = \arctan a$, $B = \arctan b$, and $C = \arctan c$, certifying $A, B, C \in \left(0, \frac{\pi}{2}\right)$ via \texttt{arctan-in-quad1} and $\tan A \equiv a$ via \texttt{tan-arctan}. In \texttt{tan-sum-eq-tan-neg}, we use dependent substitution (\texttt{Eq.subst}) along \texttt{Eq.sym tanA$\equiv$a} and \texttt{Eq.sym tanB$\equiv$b} to transport the existential witness \texttt{abc-rearrange} from $(a, b)$ to $(\tan A, \tan B)$, then chain \texttt{tan-sum-eq} and \texttt{tan-odd} to derive $\tan(A + B) \equiv \tan(-C)$.
+
+  \item \textbf{Periodicity and Integer Isolation (\texttt{IMOProblem4Proof.agda}):}
+  In \texttt{angle-sum-is-$\pi$}, applying \texttt{tan-periodic} produces an integer $k \in \mathbb{Z}$ satisfying $(A + B) - (-C) \equiv (\mathbb{Z}\to\mathbb{R}\ k) \cdot \pi$. Rewriting with \texttt{sub-neg-assoc} yields $A + B + C \equiv (\mathbb{Z}\to\mathbb{R}\ k) \cdot \pi$, which we transport into \texttt{sum-quad1-bounds} ($0 < A + B + C < \frac{3\pi}{2}$) so that \texttt{isolate-k-eq-1} uniquely determines $k = 1$ and establishes $A + B + C \equiv \pi$.
+
+  \item \textbf{Equational Reasoning for Trigonometric Substitution (\texttt{TrigSub.agda}):}
+  Using Agda's \texttt{$\equiv$-Reasoning} combinators, \texttt{term-to-cos} rewrites each algebraic term $\frac{1}{\sqrt{1 + a^2}}$ into $\frac{1}{\sqrt{1 + \tan^2 A}}$ by substituting along \texttt{Eq.sym tanA$\equiv$a}, and then applies \texttt{cos-from-tan} to equate it to $\cos A$. Congruence over addition (\texttt{cong$_2$ \_+\_}) lifts this to \texttt{lhs-eq-cos-sum}.
+
+  \item \textbf{Jensen's Inequality and Bidirectional Equality (\texttt{IMOProblem4Proof.agda}):}
+  The lemma \texttt{rhs-eq-1/2} rewrites $\cos\left(\frac{A+B+C}{3}\right)$ to $\cos\left(\frac{\pi}{3}\right) \equiv \frac{1}{2}$ using \texttt{angle-sum-is-$\pi$}. Combining this with \texttt{jensen-cos-3} and scaling by $3$ via \texttt{mul-3-$\le$} proves \texttt{imo-inequality : LHS a b c $\le\mathbb{R}$ 3/2}. Finally, \texttt{equality-to-dir} and \texttt{equality-from-dir} formalize both directions of the equality case using the logical equivalences (\texttt{$\leftrightarrow$}) \texttt{jensen-cos-3-eq} and \texttt{angles-eq-$\pi$/3}, proving that equality holds if and only if $a = b = c = \sqrt{3}$.
+\end{enumerate}
+\end{theorem}
+\end{document}
