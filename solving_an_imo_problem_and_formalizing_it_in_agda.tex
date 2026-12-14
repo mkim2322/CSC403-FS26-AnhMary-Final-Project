@@ -623,7 +623,7 @@ Formalizing in Agda required understanding the problem in both the english lanug
 
 \begin{enumerate}[leftmargin=1.6em, itemsep=4pt]
   \item \textbf{Postulate-Free Record Architecture (\texttt{Reals.agda}):}
-  Because the Agda Standard Library focuses primarily on constructive algebra and discrete structures rather than full classical real analysis, we bundle the real carrier $\mathbb{R}$, arithmetic operations, order relations, and trigonometric properties inside a record type \texttt{RealAnalysis : Set$_1$}. Parameterizing every subsequent proof module over \texttt{(R : RealAnalysis)} guarantees that no global \texttt{postulate} declarations or unverified assumptions are introduced.
+  Because the Agda Standard Library is mainly focused on constructive algebra and discrete structures rather than real analysis, we stored all the real numbers, properties, and identities used so that we could be free of postulates and use imports to organize everything neatly.
 
   \item \textbf{Proof-Carrying Division (\texttt{Reals.agda} and \texttt{TanSum.agda}):}
   Division \texttt{\_/\_} in our interface requires an explicit witness \texttt{y $\not\equiv$ 0$\mathbb{R}$} that the denominator is non-zero. In \texttt{TanSum.agda}, we define $\tan \theta = \sin \theta \cdot (\cos \theta)^{-1}$ over an abstract field and prove the scaled numerator and denominator identities \texttt{kN$\equiv$S} and \texttt{kD$\equiv$C} (with scaling factor $k = \cos \alpha \cos \beta$) prior to inverting $D = 1 - \tan \alpha \tan \beta$. Similarly, \texttt{denom-pos} supplies the non-zero proof for $\sqrt{1 + x^2}$ in \texttt{LHS}.
